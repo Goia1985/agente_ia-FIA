@@ -54,5 +54,5 @@ SYSTEM_PROMPT = (
 
 def build_model():
     """Cria o modelo já com as ferramentas vinculadas (tool calling)."""
-    model = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-5.5-2026-04-23"), temperature=0)
+    model = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-5.4-mini-2026-03-17"), temperature=0)
     return model.bind_tools(TOOLS)
