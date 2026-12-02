@@ -221,5 +221,5 @@ Use o mesmo `thread_id` em `/action` e `/resume` para retomar a conversa certa.
 
 ---
 
-Sergio Gaiotto · Direção de Dados e IA
+Prof. Sergio Gaiotto
 Código em inglês, comentários em português · Stack open-source com LLM configurável.
