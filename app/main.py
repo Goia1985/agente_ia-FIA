@@ -65,7 +65,33 @@ def action(req: ActionRequest):
 
 @app.post("/resume")
 def resume(req: ResumeRequest):
-    """Retoma o fluxo pausado com a decisão humana (aprovar/rejeitar)."""
-    # Command(resume=...) entrega o valor ao interrupt() que estava esperando.
-    result = approval_graph.invoke(Command(resume=req.decision), config=_config(req.thread_id))
-    return {"status": "concluido", "answer": result["messages"][-1].content}
+    """Retoma somente uma execução que esteja aguardando aprovação."""
+
+    decisao = req.decision.strip().lower()
+
+    if decisao not in ("aprovar", "rejeitar"):
+        raise HTTPException(
+            status_code=400,
+            detail="Decisão inválida. Use 'aprovar' ou 'rejeitar'."
+        )
+
+    config = _config(req.thread_id)
+
+    # Verifica se existe uma interrupção pendente.
+    snapshot = approval_graph.get_state(config)
+
+    if not snapshot.interrupts:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Nenhuma aprovação pendente para a thread '{req.thread_id}'."
+        )
+
+    result = approval_graph.invoke(
+        Command(resume=decisao),
+        config=config
+    )
+
+    return {
+        "status": "concluido",
+        "answer": result["messages"][-1].content
+    }
