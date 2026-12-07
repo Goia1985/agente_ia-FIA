@@ -7,6 +7,7 @@ from langfuse.langchain import CallbackHandler
 from langgraph.types import Command
 
 from app.graph import graph, approval_graph
+from app.metrics import record_event, get_metrics
 
 langfuse_handler = CallbackHandler()
 app = FastAPI(title="Agente de IA — Aula 5")
@@ -42,6 +43,8 @@ def chat(req: ChatRequest):
     state = {"messages": [{"role": "user", "content": req.message}],
              "pending_action": None, "approved": None}
     result = graph.invoke(state, config=_config(req.thread_id))
+    # Evento de valor: uma tarefa foi concluída pelo agente.
+    record_event("tarefas_concluidas")
     return {"status": "concluido", "answer": result["messages"][-1].content}
 
 
@@ -95,3 +98,9 @@ def resume(req: ResumeRequest):
         "status": "concluido",
         "answer": result["messages"][-1].content
     }
+
+
+@app.get("/metrics")
+def metrics():
+    """Métricas de NEGÓCIO acumuladas (complementa o Langfuse, que é técnico)."""
+    return {"business_metrics": get_metrics()}
