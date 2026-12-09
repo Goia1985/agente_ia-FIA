@@ -1,7 +1,7 @@
-# Agentes de IA — Projeto do Curso (Aula 6)
+# Agentes de IA — Projeto do Curso (Aula 7)
 
-> **AGENTES DE IA: A revolução da IA** · Aula 6 — IA Agêntica nos Negócios: métrica de negócio instrumentada no agente
-> Agente completo (RAG, memória, ferramentas, human-in-the-loop) agora com uma métrica de NEGÓCIO instrumentada: um contador de eventos de valor exposto em /metrics, complementando a observabilidade técnica do Langfuse. Exposto por FastAPI, em Docker e publicado no Render.
+> **AGENTES DE IA: A revolução da IA** · Aula 7 — Arquitetura Multiagente (MAS): supervisor coordenando trabalhadores
+> Sistema completo que evoluiu de agente único para TIME: além do agente conversacional (RAG, memória, ferramentas, HITL) e da métrica de negócio, agora há um sistema multiagente orquestrador-trabalhador (supervisor + pesquisador + redator) sobre estado compartilhado, exposto em /team. FastAPI, Docker, Render.
 
 Este é o ponto de partida do projeto multiagente do curso. A cada aula adicionamos uma
 camada (memória, RAG com PostgreSQL + pgvector, mais ferramentas, orquestração
@@ -40,7 +40,8 @@ agentes-curso/
 │   ├── ingest.py       # script de ingestão (indexação offline do RAG)
 │   ├── graph.py        # grafo do agente + approval_graph (human-in-the-loop)
 │   ├── metrics.py      # métrica de NEGÓCIO: contador de eventos de valor
-│   └── main.py         # API FastAPI; /chat, /action, /resume + /metrics (negócio)
+│   ├── mas.py          # sistema multiagente: supervisor + trabalhadores (Aula 7)
+│   └── main.py         # API FastAPI; /chat, /action, /resume, /metrics + /team (MAS)
 ├── docs/               # documentos do domínio para ingerir
 ├── .env.example        # modelo de segredos (versionar)
 ├── .gitignore
@@ -237,6 +238,28 @@ curl http://localhost:8000/metrics
 
 O contador é em memória (zera no restart) — suficiente para o laboratório. Em produção,
 esses eventos iriam para um banco para permitir séries históricas.
+
+---
+
+## Sistema multiagente (novidade da Aula 7)
+
+O `app/mas.py` implementa o padrão orquestrador-trabalhador: um `supervisor_node`
+coordena dois trabalhadores especializados (`pesquisador_node`, `redator_node`) que se
+comunicam por um estado compartilhado (`MASState`). O controle de etapas
+(`pesquisa_feita`, `redacao_feita`) evita o loop infinito — o erro clássico de MAS.
+
+### Endpoint
+- `POST /team` — recebe `{"tarefa": "...", "thread_id": "..."}` e executa o time.
+  O supervisor roteia pesquisador → redator → fim; a saída final vem no campo `resposta`.
+
+```bash
+curl -X POST http://localhost:8000/team \
+  -H "Content-Type: application/json" \
+  -d '{"tarefa": "resuma a política de reembolso", "thread_id": "eq1"}'
+```
+
+Cada trabalhador é, em essência, um subgrafo (Aula 5); o estado é persistido pelo
+checkpointer (Aula 3). Troque os papéis dos trabalhadores pelos do seu caso de uso.
 
 ---
 
